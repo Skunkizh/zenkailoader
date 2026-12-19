@@ -1,0 +1,17 @@
+# ZenkaiLoader generated output
+/out/
+
+# Personal reference material (not part of the project)
+/References/
+
+# Python
+__pycache__/
+*.pyc
+
+# Compiled Windows artifacts
+*.exe
+*.dll
+*.o
+*.obj
+*.res
+*.lib
