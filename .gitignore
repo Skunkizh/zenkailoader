@@ -5,9 +5,8 @@
 # Personal reference material (not part of the project)
 /References/
 
-# Session/test artifacts (not part of the tool)
-/calc_return.bin
-/VM_DEBUG_INSTRUCTIONS.md
+# Shellcode payloads (user-supplied inputs)
+*.bin
 
 # Python
 __pycache__/
