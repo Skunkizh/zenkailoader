@@ -54,11 +54,13 @@ Run `python3 zenkailoader.py --help` to see the full flag list (with the banner)
 | `--antisandbox` | off | sandbox-DLL artifact check (registry-free) |
 | `--hardened-children {on,off}` | `on` | mitigation policy on spawned children |
 | `--target auto\|PID\|NAME` | `auto` | which process to inject into |
+| `--debug` | off | verbose progress logging (console + DebugView + `C:\zenkai_debug.log`) |
 
 Always on (not toggleable): AES-256-CBC with a fresh random key per build,
 CRC-32B API hashing (no plaintext API names / no crypto imports), **RW→RX only
 (no `PAGE_EXECUTE_READWRITE` anywhere)**, just-in-time decrypt + wipe of key and
-plaintext, no debug output.
+plaintext, and a critical-process blocklist (never targets winlogon/csrss/…).
+Debug output is compiled out unless `--debug` is passed.
 
 ---
 

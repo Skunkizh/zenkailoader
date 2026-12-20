@@ -89,6 +89,7 @@ TpAllocIoCompletion TpAllocAlpcCompletion TpAllocJobNotification TpReleaseIoComp
 #define CRC32B_NTSETEVENT                               0x606FC7B2
 #define CRC32B_NTQUERYINFORMATIONTHREAD                 0x31133574
 #define CRC32B_NTDELAYEXECUTION                          0xF5A86278
+#define CRC32B_GETMODULEFILENAMEW                         0xFC6B42F1
 #define CRC32B_NTSETIOCOMPLETION                        0xC9EA591B
 #define CRC32B_NTQUERYINFORMATIONWORKERFACTORY          0x276FEB87
 #define CRC32B_NTCREATENAMEDPIPEFILE                    0x1457681F

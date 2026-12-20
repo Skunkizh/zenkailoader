@@ -7,6 +7,63 @@ void SecureZero(void* p, size_t n)
     while (n--) *v++ = 0;
 }
 
+// Returns the running image's native path from PEB->ProcessParameters->ImagePathName
+// (e.g. "\\??\\C:\\dir\\loader.exe"). This is the exact path the OS loader used,
+// so it is always valid to hand back to NtCreateUserProcess.
+// DOS full path of a module (NULL = the main EXE) via hashed GetModuleFileNameW.
+// Used by the DLL to find its own path (PEB ImagePathName points at the host EXE).
+BOOL ZenkaiGetModulePath(HMODULE hModule, PWSTR pwszOut, SIZE_T sOutChars)
+{
+    HMODULE hK32 = NULL;
+    FARPROC pGetModuleFileNameW = NULL;
+    DWORD   dwLen = 0;
+
+    if (!pwszOut || !sOutChars) return FALSE;
+
+    hK32 = GetModuleHandleH(CRC32B_KERNEL32DLL);
+    if (!hK32) return FALSE;
+
+    pGetModuleFileNameW = GetProcAddressH(hK32, CRC32B_GETMODULEFILENAMEW);
+    if (!pGetModuleFileNameW) return FALSE;
+
+    dwLen = ((DWORD(WINAPI*)(HMODULE, LPWSTR, DWORD))pGetModuleFileNameW)(hModule, pwszOut, (DWORD)sOutChars);
+    if (!dwLen || dwLen >= sOutChars) return FALSE;
+
+    return TRUE;
+}
+
+BOOL ZenkaiGetImagePath(PWSTR pwszOut, SIZE_T sOutChars)
+{
+    PPEB                          pPeb    = NtCurrentPeb();
+    PRTL_USER_PROCESS_PARAMETERS  pParams = NULL;
+    SIZE_T                        sChars  = 0;
+
+    if (!pPeb || !pwszOut || !sOutChars) return FALSE;
+
+    pParams = pPeb->ProcessParameters;
+    if (!pParams) return FALSE;
+    if (!pParams->ImagePathName.Buffer || !pParams->ImagePathName.Length) return FALSE;
+
+    sChars = pParams->ImagePathName.Length / sizeof(WCHAR);
+    if (sChars >= sOutChars) return FALSE;
+
+    memcpy(pwszOut, pParams->ImagePathName.Buffer, pParams->ImagePathName.Length);
+    pwszOut[sChars] = L'\0';
+
+    // Normalize to a native path. Some Windows builds store ImagePathName in
+    // DOS form (C:\...) without a leading backslash; the object manager then
+    // rejects it with STATUS_OBJECT_PATH_SYNTAX_BAD. A native path must start
+    // with '\' (\??\C:\... or \Device\...).
+    if (pwszOut[0] != L'\\')
+    {
+        if (sChars + 4 >= sOutChars) return FALSE;
+        memmove(pwszOut + 4, pwszOut, (sChars + 1) * sizeof(WCHAR));
+        pwszOut[0] = L'\\'; pwszOut[1] = L'?'; pwszOut[2] = L'?'; pwszOut[3] = L'\\';
+    }
+
+    return TRUE;
+}
+
 void ZenkaiSleep(void)
 {
 #if ZENKAI_SLEEP_MS > 0

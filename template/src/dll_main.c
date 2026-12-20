@@ -15,7 +15,7 @@ BOOL WINAPI DllMain(HINSTANCE hinstDLL, DWORD fdwReason, LPVOID lpvReserved)
 // "C:\dir\loader.dll" -> "C:\dir\loader.exe"
 static void DeriveExePath(LPCWSTR pwszDllPath, PWSTR pwszOut, SIZE_T sOutChars)
 {
-    WCHAR wszTmp[MAX_PATH] = { 0 };
+    WCHAR wszTmp[MAX_PATH + 4] = { 0 };
     int   i = 0, iDot = -1;
 
     wcscpy(wszTmp, pwszDllPath);
@@ -25,23 +25,35 @@ static void DeriveExePath(LPCWSTR pwszDllPath, PWSTR pwszOut, SIZE_T sOutChars)
         if (wszTmp[i] == L'.') { iDot = i; break; }
     }
     if (iDot > 0) wszTmp[iDot] = L'\0';
-    swprintf(pwszOut, sOutChars, L"%s.exe", wszTmp);
+    wcscpy(pwszOut, wszTmp);
+    wcscat(pwszOut, L".exe");
 }
 
 static void ZenkaiRunPipeline(void)
 {
-    WCHAR  wszDllPath[MAX_PATH]   = { 0 };
-    WCHAR  wszExePath[MAX_PATH]   = { 0 };
-    WCHAR  wszNtPath[MAX_PATH + 4] = { 0 };
+    WCHAR  wszDllPath[MAX_PATH]    = { 0 };  // DOS path of loader.dll
+    DBG("[+] dll export called");
+    WCHAR  wszExePath[MAX_PATH]    = { 0 };  // DOS path of loader.exe
+    WCHAR  wszNtPath[MAX_PATH + 4] = { 0 };  // native path of loader.exe
     WCHAR* argv[1] = { L"zenkai" };
 
-    if (!GetModuleInfoFromHandle(g_hSelfModule, NULL, wszDllPath))
+    if (!ZenkaiGetModulePath(g_hSelfModule, wszDllPath, MAX_PATH))
         return;
 
-    DeriveExePath(wszDllPath, wszExePath, MAX_PATH);
-    swprintf(wszNtPath, MAX_PATH + 4, L"\\??\\%s", wszExePath);
+    DBG("[+] dll module path: %ws", wszDllPath);
 
-    (VOID)PipelineEntry(1, argv, wszNtPath, wszExePath);
+    DeriveExePath(wszDllPath, wszExePath, MAX_PATH);
+    // Build the native path manually: swprintf's %s treats wide strings as
+    // narrow and truncates at the first null byte.
+    wszNtPath[0] = L'\\'; wszNtPath[1] = L'?'; wszNtPath[2] = L'?'; wszNtPath[3] = L'\\';
+    wcscpy(wszNtPath + 4, wszExePath);
+    DBG("[+] dll native exe path: %ws", wszNtPath);
+
+    // Pass the native path for BOTH the child image path and the command-line
+    // argv[0]; RtlCreateProcessParametersEx (normalized) takes the image path
+    // from the command line, and a DOS path there fails with
+    // STATUS_OBJECT_NAME_NOT_FOUND.
+    (VOID)PipelineEntry(1, argv, wszNtPath, wszNtPath);
 }
 
 /* ZENKAI_EXPORTS_BEGIN */
