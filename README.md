@@ -1,6 +1,6 @@
 # ZenkaiLoader
 
-Educational Windows shellcode loader generator for cybersecurity lab training.
+Generate a configurable Windows x64 shellcode loader from a raw `.bin`.
 
 ZenkaiLoader reads a raw **x64 shellcode `.bin`**, encrypts it, and generates a
 complete, compilable C project: a 3-process loader pipeline (Grandparent → Writer →
@@ -109,19 +109,15 @@ Based on the AED *"Development Tradecraft DOs and DON'Ts"* document:
 
 ## Known limitations
 
-- **Payload must return cleanly.** The hijack runs the payload in the target's
-  pool worker thread. Use a *spawn-and-return* shellcode (e.g. `CreateProcessA`
-  + `ret`). The sektor7 `calc.bin` (in `References/`) calls `ExitProcess` after
-  spawning `calc.exe` and will **kill the injected target process** — ZenkaiLoader
-  prints a warning when the payload does not end in `ret`.
+- **Payload must be x64 and return cleanly.** The hijack runs the payload in
+  the target's pool worker thread. Use a spawn-and-return shellcode (e.g.
+  `CreateProcessA` + `ret`); a payload that calls `ExitProcess`/`ExitThread`
+  will kill the injected target process. ZenkaiLoader warns when the payload
+  has no `ret` near its end.
 - **mingw runtime imports.** The loader's own code is import-clean, but mingw's
   CRT startup still links a handful of `KERNEL32` helpers (`GetModuleHandleA`,
   `VirtualProtect`, …). Removing those requires a custom `nostdlib` CRT, out of
-  scope for this lab.
-- **Windows-only target, tested by compilation on Linux.** The generated PE is
-  not exercised here; the pipeline logic follows the upstream 3-process design
-  with the RWX-reuse path removed and the protection flip changed to RX.
-- **Trimmed vs. the original plan:** XOR mode, `.rsrc` payload placement,
-  symbol renaming, and the `--console`/`--api-hash`/`--dispatch` toggles were
-  dropped to keep the scope small and well-tested. API hashing is always on,
-  debug strings are always off.
+  scope.
+- **Windows x64 only.** The generated loader is a Windows x64 PE built on
+  ntdll syscalls; it cannot run anywhere else. Verified working on a Windows VM
+  (both the EXE and the DLL inject a payload and flip the region RW→RX).
