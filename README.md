@@ -55,6 +55,7 @@ Run `python3 zenkailoader.py --help` to see the full flag list (with the banner)
 | `--hardened-children {on,off}` | `on` | mitigation policy on spawned children |
 | `--target auto\|PID\|NAME` | `auto` | which process to inject into |
 | `--debug` | off | verbose progress logging (console + DebugView + `C:\zenkai_debug.log`) |
+| `--no-color` | off | disable colored terminal output (also honors `NO_COLOR`) |
 
 Always on (not toggleable): AES-256-CBC with a fresh random key per build,
 CRC-32B API hashing (no plaintext API names / no crypto imports), **RW→RX only
