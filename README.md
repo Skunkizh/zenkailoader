@@ -105,6 +105,8 @@ Based on the AED *"Development Tradecraft DOs and DON'Ts"* document:
   plaintext wiped after use.
 - **RW→RX, never RWX** → the payload region is written `RW`, flipped to `RX`.
 - **Minimal size** → `-O1 -s`; the DLL/EXE are ~62 KB.
+- **No build artifacts** → symbols stripped (`-s`), no PDB/debug directory, and
+  the PE timestamp is zeroed (`--no-insert-timestamp`, epoch 0).
 
 ---
 

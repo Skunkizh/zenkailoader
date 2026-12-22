@@ -483,7 +483,9 @@ def run_gcc(args, out_dir):
     src_files = SRC_FILES + (["debug.c"] if args.debug else [])
     src = " ".join(src_files)
     asm = " ".join(ASM_FILES)
-    cflags = "-I. -m64 -O1 -s -mrdrnd -DNDEBUG -DUNICODE -D_UNICODE -Wall"
+    # --no-insert-timestamp zeroes the PE TimeDateStamp (Vault 7: do not leave
+    # compile timestamps that pin the build time).
+    cflags = "-I. -m64 -O1 -s -mrdrnd -DNDEBUG -DUNICODE -D_UNICODE -Wall -Wl,--no-insert-timestamp"
     src_dir = os.path.join(out_dir, "src")
 
     if args.format == "dll":
