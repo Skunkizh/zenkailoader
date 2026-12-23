@@ -54,6 +54,7 @@ Run `python3 zenkailoader.py --help` to see the full flag list (with the banner)
 | `--antisandbox` | off | sandbox-DLL artifact check (registry-free) |
 | `--hardened-children {on,off}` | `on` | mitigation policy on spawned children |
 | `--target auto\|PID\|NAME` | `auto` | which process to inject into |
+| `--console {show,hide}` | `show` | `hide` builds the exe as GUI subsystem (`-mwindows`): no console window for loader/children |
 | `--debug` | off | verbose progress logging (console + DebugView + `C:\zenkai_debug.log`) |
 | `--no-color` | off | disable colored terminal output (also honors `NO_COLOR`) |
 

