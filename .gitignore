@@ -19,3 +19,6 @@ __pycache__/
 *.obj
 *.res
 *.lib
+
+# Flag-test output dirs
+/t[0-9]*/

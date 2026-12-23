@@ -25,3 +25,13 @@ RunSyscall:
     movl wSystemCallNumber(%rip), %eax
     jmp *qSyscallInsAdress(%rip)
     ret
+
+# Local 'syscall; ret' in the loader's own executable code. Used by the
+# ntdll unhooder while ntdll .text is RW (non-executable): the indirect
+# RunSyscall stub would return into ntdll and fault (DEP).
+    .globl RunSyscallLocal
+RunSyscallLocal:
+    movq %rcx, %r10
+    movl wSystemCallNumber(%rip), %eax
+    syscall
+    ret
